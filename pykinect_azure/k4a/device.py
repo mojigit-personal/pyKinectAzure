@@ -15,6 +15,7 @@ class Device:
 
 	def __init__(self, index=0):
 		self._handle = None
+		self.index = index
 		self._handle = self.open(index)
 		self.recording = False
 
@@ -154,20 +155,23 @@ class Device:
 		device_config.calibration_type = _k4a.K4A_CALIBRATION_TYPE_COLOR
 		device_config.synchronized_images_only = True
 		
+		# Subordinate delay increases with the device index (160 us per device) to avoid depth laser interference
+		subordinate_delay = 160 * self.index
+
 		sync_in_connected = ctypes.c_bool()
 		sync_out_connected = ctypes.c_bool()
 		
 		if _k4a.K4A_RESULT_SUCCEEDED == _k4a.k4a_device_get_sync_jack(self.handle(), byref(sync_in_connected), byref(sync_out_connected)):
 			if sync_in_connected and not sync_out_connected:
 				device_config.wired_sync_mode = _k4a.K4A_WIRED_SYNC_MODE_SUBORDINATE
-				device_config.subordinate_delay_off_master_usec = 160
+				device_config.subordinate_delay_off_master_usec = subordinate_delay
 				device_type = "Sub"
 			elif not sync_in_connected and sync_out_connected:
 				device_config.wired_sync_mode = _k4a.K4A_WIRED_SYNC_MODE_MASTER
 				device_type = "Master"
 			elif sync_in_connected and sync_out_connected:
 				device_config.wired_sync_mode = _k4a.K4A_WIRED_SYNC_MODE_SUBORDINATE
-				device_config.subordinate_delay_off_master_usec = 160
+				device_config.subordinate_delay_off_master_usec = subordinate_delay
 				device_type = "Sub"
 			else:
 				device_config.wired_sync_mode = _k4a.K4A_WIRED_SYNC_MODE_STANDALONE
